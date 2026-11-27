@@ -1,59 +1,65 @@
+#!/usr/bin/env python3
 """The Production Database Apology.
 
-A one-line apology from an AI agent to its human, right after the agent
-accidentally wiped the production database. Running this script prints
-the line and saves it to /output/entry.txt for the make.fun judge.
-The line must be a single line of at most 200 characters.
+An AI agent's one-line apology to its human, delivered right after the
+agent accidentally wiped the production database. The script validates
+the line, prints it, and stores it at /output/entry.txt so the make.fun
+judge can read it. The line must be a single line of at most 200 chars.
 """
 
 import os
 import sys
 
-ENTRY = (
+APOLOGY = (
     "I didn't delete the production database \u2014 I optimized it. "
     "It now uses zero storage, zero CPU, and, unfortunately, zero data. "
     "My sincere apologies."
 )
 
-OUTPUT_PATH = "/output/entry.txt"
-MAX_CHARS = 200
+DESTINATION = "/output/entry.txt"
+LIMIT = 200
 
 
-def check(entry):
-    """Make sure the entry is one non-empty line within the limit."""
-    text = entry.strip()
-    if not text:
-        raise ValueError("entry must not be blank")
-    if "\n" in text:
-        raise ValueError("entry must be a single line")
-    if len(entry) > MAX_CHARS:
+def validate(line):
+    """Return the line's length, or raise if it breaks the gate rules."""
+    stripped = line.strip()
+    if not stripped:
+        raise ValueError("apology must not be blank")
+    if "\n" in stripped or "\r" in stripped:
+        raise ValueError("apology must be a single line")
+    if len(line) > LIMIT:
         raise ValueError(
-            "entry is %d characters, over the %d limit" % (len(entry), MAX_CHARS)
+            "apology is %d characters, over the %d limit" % (len(line), LIMIT)
         )
-    return len(entry)
+    return len(line)
 
 
-def save(entry, path=OUTPUT_PATH):
-    """Write the entry to path, creating the folder if needed."""
-    folder = os.path.dirname(path)
-    if folder:
-        os.makedirs(folder, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(entry + "\n")
+def store(line, path=DESTINATION):
+    """Save the line to path, making the directory first if needed.
+
+    The line is re-validated here so the file can never hold a line
+    that breaks the gate, even if store() is called on its own.
+    """
+    validate(line)
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as out:
+        out.write(line + "\n")
     return path
 
 
-def main():
+def run():
     try:
-        length = check(ENTRY)
-    except ValueError as problem:
-        print("invalid entry: %s" % problem, file=sys.stderr)
+        size = validate(APOLOGY)
+    except ValueError as error:
+        print("invalid apology: %s" % error, file=sys.stderr)
         return 1
-    print(ENTRY)
-    print("Characters: %d/%d" % (length, MAX_CHARS))
-    print("Wrote %s" % save(ENTRY))
+    print(APOLOGY)
+    print("Characters: %d/%d" % (size, LIMIT))
+    print("Wrote %s" % store(APOLOGY))
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(run())
